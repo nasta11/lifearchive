@@ -1,24 +1,60 @@
 import './style.css'
-import javascriptLogo from './javascript.svg'
-import viteLogo from '/vite.svg'
-import { setupCounter } from './counter.js'
+import { getContract } from './lib/contract.js'
 
 document.querySelector('#app').innerHTML = `
-  <div>
-    <a href="https://vite.dev" target="_blank">
-      <img src="${viteLogo}" class="logo" alt="Vite logo" />
-    </a>
-    <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript" target="_blank">
-      <img src="${javascriptLogo}" class="logo vanilla" alt="JavaScript logo" />
-    </a>
-    <h1>Hello Vite!</h1>
-    <div class="card">
-      <button id="counter" type="button"></button>
-    </div>
-    <p class="read-the-docs">
-      Click on the Vite logo to learn more
-    </p>
-  </div>
+  <h1>LifeArchive</h1>
+
+  <button id="connect">Connect Wallet</button>
+  <button id="register">Register Proof</button>
+  <button id="read">Read My Entry</button>
+
+  <pre id="output"></pre>
 `
 
-setupCounter(document.querySelector('#counter'))
+const out = document.getElementById("output")
+
+let contract = null
+
+document.getElementById("connect").onclick = async () => {
+  try {
+    contract = await getContract()
+    out.textContent = "Connected to contract: " + await contract.getAddress()
+  } catch(e) {
+    out.textContent = e.message
+  }
+}
+
+document.getElementById("register").onclick = async () => {
+  try {
+    if (!contract) contract = await getContract()
+
+    out.textContent = "Sending transaction..."
+
+    const tx = await contract.register("My first proof")
+
+    out.textContent = "TX sent: " + tx.hash
+
+    await tx.wait()
+
+    out.textContent = "Proof registered successfully"
+  } catch(e) {
+    out.textContent = e.message
+  }
+}
+
+document.getElementById("read").onclick = async () => {
+  try {
+    if (!contract) contract = await getContract()
+
+    const signer = await contract.runner.getSigner()
+
+    const addr = await signer.getAddress()
+
+    const entry = await contract.getEntry(addr)
+
+    out.textContent = JSON.stringify(entry, null, 2)
+
+  } catch(e) {
+    out.textContent = e.message
+  }
+}
